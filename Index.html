@@ -1,0 +1,386 @@
+  
+<!DOCTYPE html>  
+<html lang="ja">  
+<head>  
+<meta charset="UTF-8">  
+<meta name="viewport" content="width=device-width, initial-scale=1">  
+<title>忘年会 席順抽選会</title>  
+<style>  
+* { box-sizing: border-box; }  
+body {  
+  margin: 0;  
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue",  
+    "Hiragino Kaku Gothic ProN", sans-serif;  
+  background: #f1f5f9;  
+  color: #1e293b;  
+}  
+header {  
+  background: #172554;  
+  color: white;  
+  text-align: center;  
+  padding: 24px 12px;  
+}  
+header h1 { margin: 0; font-size: 25px; }  
+header p { margin: 8px 0 0; color: #bfdbfe; }  
+nav {  
+  display: flex;  
+  justify-content: center;  
+  gap: 10px;  
+  padding: 15px;  
+  background: white;  
+}  
+button {  
+  border: 0;  
+  border-radius: 12px;  
+  padding: 15px 22px;  
+  font-size: 17px;  
+  font-weight: bold;  
+  cursor: pointer;  
+  touch-action: manipulation;  
+}  
+nav button { background: #e2e8f0; color: #334155; }  
+nav button.active { background: #1d4ed8; color: white; }  
+main {  
+  max-width: 700px;  
+  margin: 25px auto;  
+  padding: 0 15px;  
+}  
+.panel {  
+  background: white;  
+  border-radius: 20px;  
+  padding: 25px 18px;  
+  text-align: center;  
+  box-shadow: 0 4px 15px #0000000c;  
+}  
+.result-label { color: #64748b; font-size: 16px; }  
+.result {  
+  font-size: clamp(100px, 25vw, 150px);  
+  font-weight: 900;  
+  color: #1d4ed8;  
+  line-height: 1.3;  
+  margin: 15px 0;  
+}  
+.draw-btn {  
+  background: #dc2626;  
+  color: white;  
+  width: 100%;  
+  max-width: 350px;  
+  font-size: 25px;  
+  padding: 23px;  
+  box-shadow: 0 5px 0 #991b1b;  
+}  
+.draw-btn:active { transform: translateY(3px); box-shadow: none; }  
+.draw-btn:disabled {  
+  background: #94a3b8;  
+  box-shadow: none;  
+  cursor: default;  
+}  
+.progress {  
+  margin-top: 25px;  
+  font-size: 17px;  
+  font-weight: bold;  
+}  
+.bar {  
+  height: 12px;  
+  background: #e2e8f0;  
+  border-radius: 20px;  
+  margin-top: 10px;  
+  overflow: hidden;  
+}  
+.bar-inner {  
+  height: 100%;  
+  background: #16a34a;  
+  transition: width .3s;  
+}  
+.note { color: #64748b; font-size: 13px; margin-top: 20px; }  
+#log { display: none; }  
+.log-title { font-size: 22px; font-weight: bold; margin-bottom: 15px; }  
+.table-wrap { overflow-x: auto; }  
+table {  
+  width: 100%;  
+  border-collapse: collapse;  
+  min-width: 340px;  
+}  
+th, td {  
+  padding: 12px 8px;  
+  border-bottom: 1px solid #e2e8f0;  
+  text-align: center;  
+}  
+th { background: #eff6ff; }  
+td input {  
+  width: 100%;  
+  min-width: 120px;  
+  padding: 10px;  
+  font-size: 16px;  
+  border: 1px solid #cbd5e1;  
+  border-radius: 8px;  
+}  
+.actions {  
+  display: flex;  
+  flex-wrap: wrap;  
+  gap: 10px;  
+  justify-content: center;  
+  margin-top: 22px;  
+}  
+.sub-btn { background: #1d4ed8; color: white; }  
+.gray-btn { background: #64748b; color: white; }  
+.red-btn { background: #dc2626; color: white; }  
+.count { color: #64748b; margin-bottom: 15px; }  
+@media(max-width:480px) {  
+  main { margin-top: 15px; }  
+  .panel { padding: 22px 12px; }  
+  button { font-size: 15px; }  
+}  
+</style>  
+</head>  
+<body>  
+  
+<header>  
+  <h1>🎉 忘年会 席順抽選会 🎉</h1>  
+  <p>全31名・重複なしのランダム抽選</p>  
+</header>  
+  
+<nav>  
+  <button id="drawTab" class="active" onclick="showPage('draw')">  
+    🎲 抽選画面  
+  </button>  
+  <button id="logTab" onclick="showPage('log')">  
+    📋 抽選履歴  
+  </button>  
+</nav>  
+  
+<main>  
+  <!-- 抽選画面 -->  
+  <section id="draw">  
+    <div class="panel">  
+      <div class="result-label">あなたの抽選番号は...</div>  
+      <div class="result" id="result">?</div>  
+      <button class="draw-btn" id="drawButton" onclick="drawNumber()">  
+        抽選する！  
+      </button>  
+      <div class="progress" id="progress">抽選済み 0 / 31 名</div>  
+      <div class="bar">  
+        <div class="bar-inner" id="barInner" style="width:0%"></div>  
+      </div>  
+      <div class="note">  
+        ボタンを押すと、まだ出ていない番号から1つ選ばれます。  
+      </div>  
+    </div>  
+  </section>  
+  
+  <!-- 履歴画面 -->  
+  <section id="log">  
+    <div class="panel">  
+      <div class="log-title">📋 抽選履歴・参加者管理</div>  
+      <div class="count" id="logCount">抽選済み 0 / 31 名</div>  
+      <div class="table-wrap">  
+        <table>  
+          <thead>  
+            <tr>  
+              <th>抽選順</th>  
+              <th>抽選番号</th>  
+              <th>名前・備考</th>  
+            </tr>  
+          </thead>  
+          <tbody id="historyBody"></tbody>  
+        </table>  
+      </div>  
+      <div class="actions">  
+        <button class="sub-btn" onclick="downloadCSV()">  
+          CSV・Excel出力  
+        </button>  
+        <button class="gray-btn" onclick="showPage('draw')">  
+          抽選画面に戻る  
+        </button>  
+        <button class="red-btn" onclick="resetLottery()">  
+          全データリセット  
+        </button>  
+      </div>  
+      <p class="note">  
+        名前・備考は入力すると自動保存されます。  
+      </p>  
+    </div>  
+  </section>  
+</main>  
+  
+<script>  
+const STORAGE_KEY = "bounenkai_lottery_31_v1";  
+  
+let data = loadData();  
+  
+function loadData() {  
+  try {  
+    const saved = localStorage.getItem(STORAGE_KEY);  
+    if (saved) {  
+      const parsed = JSON.parse(saved);  
+      if (  
+        Array.isArray(parsed.history) &&  
+        parsed.history.length <= 31 &&  
+        parsed.history.every(x =>  
+          Number.isInteger(x.number) &&  
+          x.number >= 1 && x.number <= 31 &&  
+          typeof x.name === "string"  
+        ) &&  
+        new Set(parsed.history.map(x => x.number)).size  
+          === parsed.history.length  
+      ) return parsed;  
+    }  
+  } catch (e) {}  
+  return { history: [] };  
+}  
+  
+function saveData() {  
+  try {  
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));  
+  } catch (e) {  
+    alert("保存に失敗しました。ブラウザの保存設定をご確認ください。");  
+  }  
+}  
+  
+function drawNumber() {  
+  if (data.history.length >= 31) {  
+    alert("全31名の抽選が終了しました！");  
+    return;  
+  }  
+  
+  const used = data.history.map(x => x.number);  
+  const remaining = [];  
+  
+  for (let i = 1; i <= 31; i++) {  
+    if (!used.includes(i)) remaining.push(i);  
+  }  
+  
+  // 暗号学的乱数を利用して残りの番号から抽選  
+  const random = new Uint32Array(1);  
+  const limit = Math.floor(4294967296 / remaining.length)  
+                * remaining.length;  
+  let value;  
+  do {  
+    crypto.getRandomValues(random);  
+    value = random[0];  
+  } while (value >= limit);  
+  
+  const number = remaining[value % remaining.length];  
+  
+  data.history.push({  
+    number: number,  
+    name: ""  
+  });  
+  
+  saveData();  
+  document.getElementById("result").textContent = number;  
+  updateScreen();  
+}  
+  
+function updateScreen() {  
+  const count = data.history.length;  
+  const percent = count / 31 * 100;  
+  
+  document.getElementById("progress").textContent =  
+    `抽選済み ${count} / 31 名`;  
+  
+  document.getElementById("logCount").textContent =  
+    `抽選済み ${count} / 31 名`;  
+  
+  document.getElementById("barInner").style.width = percent + "%";  
+  
+  const button = document.getElementById("drawButton");  
+  button.disabled = count >= 31;  
+  button.textContent = count >= 31 ? "抽選終了！" : "抽選する！";  
+  
+  renderHistory();  
+}  
+  
+function renderHistory() {  
+  const body = document.getElementById("historyBody");  
+  body.replaceChildren();  
+  
+  data.history.forEach((item, index) => {  
+    const tr = document.createElement("tr");  
+  
+    const order = document.createElement("td");  
+    order.textContent = index + 1;  
+  
+    const number = document.createElement("td");  
+    number.textContent = item.number;  
+    number.style.fontWeight = "bold";  
+    number.style.fontSize = "20px";  
+  
+    const nameCell = document.createElement("td");  
+    const input = document.createElement("input");  
+    input.type = "text";  
+    input.placeholder = "名前・備考を入力";  
+    input.value = item.name;  
+    input.setAttribute("aria-label",  
+      `${index + 1}番目の抽選者の名前・備考`);  
+  
+    input.addEventListener("input", () => {  
+      data.history[index].name = input.value;  
+      saveData();  
+    });  
+  
+    nameCell.appendChild(input);  
+    tr.append(order, number, nameCell);  
+    body.appendChild(tr);  
+  });  
+}  
+  
+function showPage(page) {  
+  document.getElementById("draw").style.display =  
+    page === "draw" ? "block" : "none";  
+  document.getElementById("log").style.display =  
+    page === "log" ? "block" : "none";  
+  
+  document.getElementById("drawTab").classList.toggle(  
+    "active", page === "draw");  
+  document.getElementById("logTab").classList.toggle(  
+    "active", page === "log");  
+  
+  if (page === "log") renderHistory();  
+}  
+  
+function resetLottery() {  
+  if (!confirm(  
+    "本当に全データをリセットしますか？\n抽選結果と入力した名前がすべて消去されます。"  
+  )) return;  
+  
+  data = { history: [] };  
+  saveData();  
+  document.getElementById("result").textContent = "?";  
+  updateScreen();  
+  showPage("draw");  
+}  
+  
+function downloadCSV() {  
+  if (data.history.length === 0) {  
+    alert("まだ抽選履歴がありません。");  
+    return;  
+  }  
+  
+  const rows = [  
+    ["抽選順", "抽選番号", "名前・備考"],  
+    ...data.history.map((item, index) => [  
+      index + 1, item.number, item.name  
+    ])  
+  ];  
+  
+  const csv = "\uFEFF" + rows.map(row =>  
+    row.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(",")  
+  ).join("\r\n");  
+  
+  const blob = new Blob([csv], {  
+    type: "text/csv;charset=utf-8;"  
+  });  
+  
+  const url = URL.createObjectURL(blob);  
+  const a = document.createElement("a");  
+  a.href = url;  
+  a.download = "忘年会_抽選履歴.csv";  
+  a.click();  
+  URL.revokeObjectURL(url);  
+}  
+  
+updateScreen();  
+</script>  
+</body>  
+</html>  
